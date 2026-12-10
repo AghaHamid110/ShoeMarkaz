@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101010">
+  <meta name="description" content="ShoeMarkaz — discover footwear for every step.">
+  <title>{% block title %}ShoeMarkaz — Step Into Your Style{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+<header class="site-header">
+  <div class="announcement">FIND YOUR NEXT EVERYDAY FAVOURITE <span>•</span> DELIVERY ACROSS PAKISTAN</div>
+  <nav class="nav container">
+    <a class="brand" href="{{ url_for('home') }}">Shoe<span>Markaz</span><i>.</i></a>
+    <div class="nav-links"><a href="{{ url_for('home') }}">Home</a><a href="{{ url_for('shop') }}">Shop</a><a href="{{ url_for('shop', category='Sneakers') }}">Sneakers</a><a href="{{ url_for('shop', category='Sports') }}">Sports</a></div>
+    <div class="nav-actions"><a class="cart-link" href="{{ url_for('view_cart') }}" aria-label="Shopping cart">Cart <span class="cart-count">{{ cart_count }}</span></a><a class="nav-shop" href="{{ url_for('shop') }}">Explore shoes <span>↗</span></a></div>
+  </nav>
+</header>
+{% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-wrap container">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+<main>{% block content %}{% endblock %}</main>
+<footer class="footer"><div class="container footer-main"><div><a class="brand footer-brand" href="{{ url_for('home') }}">Shoe<span>Markaz</span><i>.</i></a><p class="footer-tagline">Good shoes. Good days. Every step counts.</p></div><div class="footer-column"><b>Explore</b><a href="{{ url_for('home') }}">Home</a><a href="{{ url_for('shop') }}">All shoes</a><a href="{{ url_for('view_cart') }}">Your cart</a></div><div class="footer-column"><b>Customer care</b><span>Cash on delivery</span><span>Delivery across Pakistan</span><span>Need help? Contact your store admin.</span></div></div><div class="container footer-bottom"><span>© {{ current_year }} ShoeMarkaz. All rights reserved.</span><span>STEP INTO YOUR STYLE.</span></div></footer>
+</body></html>

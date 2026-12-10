@@ -1,0 +1,1 @@
+{% extends 'base.html' %}{% block title %}{{ code }} | ShoeMarkaz{% endblock %}{% block content %}<section class="container error-page"><div class="eyebrow">{{ code }} / PAGE NOT FOUND</div><h1>Well, this is a <em>wrong turn.</em></h1><p>{{ message }}</p><a class="button button-dark" href="{{ url_for('home') }}">Back to homepage <span>↗</span></a></section>{% endblock %}

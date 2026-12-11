@@ -14,13 +14,15 @@ BASE_DIR = Path(__file__).resolve().parent
 DATABASE = BASE_DIR / "shoemarkaz.db"
 
 app = Flask(__name__)
-app.secret_key = os.environ.get(
-    "SECRET_KEY",
-    "change-this-development-key-before-deployment"
-)
+
+app.secret_key = os.environ.get("SECRET_KEY")
+
+if not app.secret_key:
+    raise RuntimeError("SECRET_KEY is missing from environment variables.")
 
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = True
 
 PRODUCTS = [
     {"id": 1, "name": "Messi F50 El Último Tango", "category": "Football", "price": 28999, "image": "/static/Images/messi-f50.jpg", "tag": "SPECIAL EDITION", "description": "A standout football boot inspired by the beautiful game. Designed for a confident look on the pitch."},
@@ -113,7 +115,7 @@ def get_cart_details():
 
 def csrf_token():
     if "csrf_token" not in session:
-        session["csrf_token"] = secrets.token_hex(16)
+        session["csrf_token"] = secrets.token_hex(32)
 
     return session["csrf_token"]
 
@@ -135,12 +137,14 @@ def protect_post_requests():
         submitted = request.form.get("csrf_token", "")
         saved = session.get("csrf_token", "")
 
-        if not submitted or not saved or not secrets.compare_digest(
-            submitted, saved
+        if (
+            not submitted
+            or not saved
+            or not secrets.compare_digest(submitted, saved)
         ):
             abort(
                 400,
-                description="Your form session expired. Please go back and try again."
+                description="Your form session expired. Please refresh the page and try again."
             )
 
 
@@ -269,7 +273,6 @@ def update_cart(cart_key):
         )
 
     session["cart"] = cart
-
     return redirect(url_for("view_cart"))
 
 
@@ -281,7 +284,6 @@ def remove_from_cart(cart_key):
     session["cart"] = cart
 
     flash("Item removed from your cart.", "success")
-
     return redirect(url_for("view_cart"))
 
 
@@ -351,14 +353,8 @@ def checkout():
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    name,
-                    phone,
-                    address,
-                    city,
-                    notes,
-                    subtotal,
-                    SHIPPING_FEE,
-                    total,
+                    name, phone, address, city, notes,
+                    subtotal, SHIPPING_FEE, total,
                     datetime.now().isoformat(timespec="seconds")
                 )
             )
@@ -422,17 +418,16 @@ def order_success(order_id):
     )
 
 
-# ADMIN ORDERS PAGE
+# ADMIN LOGIN AND ORDERS
 @app.route("/admin/orders", methods=["GET", "POST"])
 def admin_orders():
 
-    # Admin login
     if request.method == "POST":
         username = request.form.get("username", "")
         password = request.form.get("password", "")
 
-        correct_username = os.environ.get("admin", "")
-        correct_password = os.environ.get("admin", "")
+        correct_username = os.environ.get("ADMIN_USERNAME", "")
+        correct_password = os.environ.get("ADMIN_PASSWORD", "")
 
         if (
             correct_username
@@ -445,7 +440,6 @@ def admin_orders():
 
         flash("Invalid username or password.", "error")
 
-    # Show login page if not logged in
     if not session.get("is_admin"):
         return render_template(
             "admin.html",
@@ -453,7 +447,6 @@ def admin_orders():
             orders=[]
         )
 
-    # Load orders from database
     with db_connect() as db:
         order_rows = db.execute(
             "SELECT * FROM orders ORDER BY id DESC"
@@ -465,10 +458,7 @@ def admin_orders():
             order_data = dict(order)
 
             items = db.execute(
-                """
-                SELECT * FROM order_items
-                WHERE order_id = ?
-                """,
+                "SELECT * FROM order_items WHERE order_id = ?",
                 (order["id"],)
             ).fetchall()
 
@@ -485,7 +475,6 @@ def admin_orders():
     )
 
 
-# ADMIN LOGOUT
 @app.route("/admin/logout", methods=["POST"])
 def admin_logout():
     session.pop("is_admin", None)
@@ -497,7 +486,11 @@ def bad_request(error):
     return render_template(
         "error.html",
         code=400,
-        message=getattr(error, "description", "Bad request.")
+        message=getattr(
+            error,
+            "description",
+            "Bad request."
+        )
     ), 400
 
 

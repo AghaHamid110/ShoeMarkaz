@@ -431,8 +431,8 @@ def admin_orders():
         username = request.form.get("username", "")
         password = request.form.get("password", "")
 
-        correct_username = os.environ.get("ADMIN_USERNAME", "")
-        correct_password = os.environ.get("ADMIN_PASSWORD", "")
+        correct_username = os.environ.get("admin", "")
+        correct_password = os.environ.get("admin", "")
 
         if (
             correct_username

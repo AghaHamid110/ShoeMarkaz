@@ -1,1 +1,161 @@
-<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShoeMarkaz Admin</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 30px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #222;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            box-sizing: border-box;
+        }
+
+        button {
+            background: #111;
+            color: white;
+            padding: 12px 20px;
+            border: none;
+            cursor: pointer;
+            border-radius: 5px;
+        }
+
+        .order {
+            border: 1px solid #ddd;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 8px;
+        }
+
+        .error {
+            color: red;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>ShoeMarkaz Admin Dashboard</h1>
+
+    {% if not logged_in %}
+
+        <h2>Admin Login</h2>
+
+        {% with messages = get_flashed_messages() %}
+            {% for message in messages %}
+                <p class="error">{{ message }}</p>
+            {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="text"
+                   name="username"
+                   placeholder="Admin Username"
+                   required>
+
+            <input type="password"
+                   name="password"
+                   placeholder="Admin Password"
+                   required>
+
+            <button type="submit">Login</button>
+
+        </form>
+
+    {% else %}
+
+        <h2>Customer Orders</h2>
+
+        <form method="POST" action="{{ url_for('admin_logout') }}">
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit">Logout</button>
+        </form>
+
+        {% if orders %}
+
+            {% for order in orders %}
+
+                <div class="order">
+
+                    <h3>Order #{{ order.id }}</h3>
+
+                    <p><strong>Customer:</strong>
+                        {{ order.customer_name }}</p>
+
+                    <p><strong>Phone:</strong>
+                        {{ order.phone }}</p>
+
+                    <p><strong>Address:</strong>
+                        {{ order.address }}</p>
+
+                    <p><strong>City:</strong>
+                        {{ order.city }}</p>
+
+                    <p><strong>Order Date:</strong>
+                        {{ order.created_at }}</p>
+
+                    <p><strong>Total:</strong>
+                        {{ order.total }}</p>
+
+                    <h4>Products Ordered:</h4>
+
+                    {% for item in order.items %}
+
+                        <p>
+                            {{ item.product_name }}
+                            | Size: {{ item.size }}
+                            | Quantity: {{ item.quantity }}
+                            | Price: {{ item.unit_price }}
+                        </p>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No orders have been received yet.</p>
+
+        {% endif %}
+
+    {% endif %}
+
+</div>
+
+</body>
+</html>

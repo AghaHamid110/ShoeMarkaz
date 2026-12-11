@@ -225,6 +225,64 @@ def order_success(order_id):
     return render_template("success.html", order=order, order_items=order_items)
 
 
+@app.route("/admin/orders", methods=["GET", "POST"])
+def admin_orders():
+
+    if request.method == "POST":
+        username = request.form.get("username", "")
+        password = request.form.get("password", "")
+
+        correct_username = os.environ.get("ADMIN_USERNAME", "")
+        correct_password = os.environ.get("ADMIN_PASSWORD", "")
+
+        if (
+            correct_username
+            and correct_password
+            and secrets.compare_digest(username, correct_username)
+            and secrets.compare_digest(password, correct_password)
+        ):
+            session["is_admin"] = True
+            return redirect(url_for("admin_orders"))
+
+        flash("Invalid username or password.")
+
+    if not session.get("is_admin"):
+        return render_template(
+            "admin.html",
+            logged_in=False,
+            orders=[]
+        )
+
+    with db_connect() as db:
+        order_rows = db.execute(
+            "SELECT * FROM orders ORDER BY id DESC"
+        ).fetchall()
+
+        orders = []
+
+        for order in order_rows:
+            items = db.execute(
+                "SELECT * FROM order_items WHERE order_id = ?",
+                (order["id"],)
+            ).fetchall()
+
+            orders.append({
+                "order": order,
+                "items": items
+            })
+
+    return render_template(
+        "admin.html",
+        logged_in=True,
+        orders=orders
+    )
+
+
+@app.route("/admin/logout", methods=["POST"])
+def admin_logout():
+    session.pop("is_admin", None)
+    return redirect(url_for("admin_orders"))
+
 @app.errorhandler(400)
 def bad_request(error):
     return render_template("error.html", code=400, message=getattr(error, "description", "Bad request.")), 400

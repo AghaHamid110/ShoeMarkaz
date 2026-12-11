@@ -4,54 +4,131 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ShoeMarkaz Admin</title>
+
+    <title>ShoeMarkaz Admin Dashboard</title>
 
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: Arial, sans-serif;
             background: #f4f4f4;
             margin: 0;
             padding: 20px;
+            color: #222;
         }
 
         .container {
-            max-width: 900px;
+            max-width: 950px;
             margin: 30px auto;
             background: white;
             padding: 25px;
             border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
         }
 
         h1 {
             text-align: center;
-            color: #222;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 30px;
+        }
+
+        h2 {
+            margin-top: 25px;
         }
 
         input {
             width: 100%;
-            padding: 12px;
+            padding: 13px;
             margin: 10px 0;
-            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 15px;
         }
 
         button {
             background: #111;
             color: white;
-            padding: 12px 20px;
+            padding: 13px 22px;
             border: none;
+            border-radius: 6px;
             cursor: pointer;
-            border-radius: 5px;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #333;
+        }
+
+        .login-box {
+            max-width: 400px;
+            margin: 30px auto;
         }
 
         .order {
             border: 1px solid #ddd;
-            padding: 15px;
+            padding: 20px;
             margin-top: 20px;
             border-radius: 8px;
+            background: #fafafa;
+        }
+
+        .order h3 {
+            margin-top: 0;
+            color: #111;
+        }
+
+        .item {
+            background: white;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 6px;
+            border: 1px solid #eee;
         }
 
         .error {
-            color: red;
+            color: #c62828;
+            background: #ffebee;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .success {
+            color: #2e7d32;
+        }
+
+        .logout {
+            text-align: right;
+            margin-bottom: 20px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 30px;
+            color: #777;
+        }
+
+        .total {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 10px;
+            }
+
+            .container {
+                margin: 10px auto;
+                padding: 18px;
+            }
         }
     </style>
 </head>
@@ -60,51 +137,82 @@
 
 <div class="container">
 
-    <h1>ShoeMarkaz Admin Dashboard</h1>
+    <h1>ShoeMarkaz</h1>
+    <p class="subtitle">Administration Panel</p>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <p class="{{ category }}">{{ message }}</p>
+        {% endfor %}
+    {% endwith %}
 
     {% if not logged_in %}
 
-        <h2>Admin Login</h2>
+        <div class="login-box">
 
-        {% with messages = get_flashed_messages() %}
-            {% for message in messages %}
-                <p class="error">{{ message }}</p>
-            {% endfor %}
-        {% endwith %}
+            <h2>Admin Login</h2>
 
-        <form method="POST">
+            <p>Please enter your administrator credentials.</p>
 
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token() }}">
+            <form method="POST"
+                  action="{{ url_for('admin_orders') }}">
 
-            <input type="text"
-                   name="username"
-                   placeholder="Admin Username"
-                   required>
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                >
 
-            <input type="password"
-                   name="password"
-                   placeholder="Admin Password"
-                   required>
+                <input
+                    type="text"
+                    name="username"
+                    placeholder="Admin Username"
+                    autocomplete="username"
+                    required
+                >
 
-            <button type="submit">Login</button>
+                <input
+                    type="password"
+                    name="password"
+                    placeholder="Admin Password"
+                    autocomplete="current-password"
+                    required
+                >
 
-        </form>
+                <button type="submit">
+                    Login to Dashboard
+                </button>
+
+            </form>
+
+        </div>
 
     {% else %}
 
+        <div class="logout">
+
+            <form method="POST"
+                  action="{{ url_for('admin_logout') }}">
+
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                >
+
+                <button type="submit">
+                    Logout
+                </button>
+
+            </form>
+
+        </div>
+
         <h2>Customer Orders</h2>
 
-        <form method="POST" action="{{ url_for('admin_logout') }}">
-            <input type="hidden"
-                   name="csrf_token"
-                   value="{{ csrf_token() }}">
-
-            <button type="submit">Logout</button>
-        </form>
-
         {% if orders %}
+
+            <p>Total Orders: {{ orders|length }}</p>
 
             {% for order in orders %}
 
@@ -112,36 +220,71 @@
 
                     <h3>Order #{{ order.id }}</h3>
 
-                    <p><strong>Customer:</strong>
-                        {{ order.customer_name }}</p>
+                    <p>
+                        <strong>Customer Name:</strong>
+                        {{ order.customer_name }}
+                    </p>
 
-                    <p><strong>Phone:</strong>
-                        {{ order.phone }}</p>
+                    <p>
+                        <strong>Phone:</strong>
+                        {{ order.phone }}
+                    </p>
 
-                    <p><strong>Address:</strong>
-                        {{ order.address }}</p>
+                    <p>
+                        <strong>Address:</strong>
+                        {{ order.address }}
+                    </p>
 
-                    <p><strong>City:</strong>
-                        {{ order.city }}</p>
+                    <p>
+                        <strong>City:</strong>
+                        {{ order.city }}
+                    </p>
 
-                    <p><strong>Order Date:</strong>
-                        {{ order.created_at }}</p>
+                    <p>
+                        <strong>Order Date:</strong>
+                        {{ order.created_at }}
+                    </p>
 
-                    <p><strong>Total:</strong>
-                        {{ order.total }}</p>
+                    {% if order.notes %}
+                        <p>
+                            <strong>Notes:</strong>
+                            {{ order.notes }}
+                        </p>
+                    {% endif %}
 
-                    <h4>Products Ordered:</h4>
+                    <h4>Products Ordered</h4>
 
                     {% for item in order.items %}
 
-                        <p>
-                            {{ item.product_name }}
-                            | Size: {{ item.size }}
-                            | Quantity: {{ item.quantity }}
-                            | Price: {{ item.unit_price }}
-                        </p>
+                        <div class="item">
+
+                            <p>
+                                <strong>Product:</strong>
+                                {{ item.product_name }}
+                            </p>
+
+                            <p>
+                                <strong>Size:</strong>
+                                {{ item.size }}
+                            </p>
+
+                            <p>
+                                <strong>Quantity:</strong>
+                                {{ item.quantity }}
+                            </p>
+
+                            <p>
+                                <strong>Unit Price:</strong>
+                                {{ item.unit_price }}
+                            </p>
+
+                        </div>
 
                     {% endfor %}
+
+                    <p class="total">
+                        Total Amount: {{ order.total }}
+                    </p>
 
                 </div>
 
@@ -149,7 +292,10 @@
 
         {% else %}
 
-            <p>No orders have been received yet.</p>
+            <div class="empty">
+                <h3>No Orders Yet</h3>
+                <p>Customer orders will appear here after checkout.</p>
+            </div>
 
         {% endif %}
 
